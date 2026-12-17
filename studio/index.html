@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QA Studio · FDD to API tests</title>
+<style>
+  :root {
+    --bg: #f6f3ec; --card: #fffdf8; --ink: #1f2933; --muted: #6b7280; --line: #e4ddcf;
+    --teal: #0f766e; --teal-soft: #d8efe9; --amber: #b45309; --amber-soft: #fbecd3;
+    --red: #b42318; --red-soft: #fde4e1; --green: #15803d; --green-soft: #dcf3e2; --blue-soft: #e3ecfb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 "Segoe UI", system-ui, sans-serif; background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 16px; padding: 14px 28px; background: #16302d; color: #fff; }
+  header h1 { font-size: 18px; margin: 0; font-weight: 600; }
+  header .sub { color: #b9d6d0; font-size: 13px; }
+  header .grow, footer .grow { flex: 1; }
+  footer.bottom { display: flex; align-items: center; gap: 16px; margin-top: 18px; padding-top: 14px; border-top: 1px solid var(--line); }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 2px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; }
+  .pill.up { background: var(--green-soft); color: var(--green); } .pill.down { background: var(--red-soft); color: var(--red); }
+  .pill.draft { background: var(--amber-soft); color: var(--amber); } .pill.approved { background: var(--green-soft); color: var(--green); }
+  .pill.neutral { background: var(--blue-soft); color: #1e40af; }
+  main { max-width: 1180px; margin: 22px auto 60px; padding: 0 20px; }
+  .flow { display: flex; gap: 6px; margin-bottom: 18px; flex-wrap: wrap; }
+  .flow span { padding: 4px 12px; border-radius: 99px; background: #ebe5d8; color: var(--muted); font-size: 12px; font-weight: 600; }
+  .flow span.done { background: var(--teal); color: #fff; } .flow span.now { background: var(--amber-soft); color: var(--amber); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 18px 22px; margin-bottom: 16px; }
+  .card.locked { opacity: .45; pointer-events: none; }
+  .card h2 { font-size: 16px; margin: 0 0 4px; display: flex; align-items: center; gap: 10px; }
+  .num { width: 26px; height: 26px; border-radius: 50%; background: var(--teal); color: #fff; display: inline-grid; place-items: center; font-size: 13px; }
+  .hint { color: var(--muted); margin: 0 0 12px; }
+  button { font: inherit; border: 0; border-radius: 8px; padding: 8px 16px; background: var(--teal); color: #fff; font-weight: 600; cursor: pointer; }
+  button.ghost { background: transparent; color: var(--teal); border: 1px solid var(--teal); }
+  button.light { background: #ffffff22; color: #fff; border: 1px solid #ffffff55; }
+  button:disabled { opacity: .5; cursor: wait; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+  .drop { display: block; border: 2px dashed var(--line); border-radius: 10px; padding: 26px; text-align: center; color: var(--muted); cursor: pointer; }
+  .drop:hover, .drop.over { border-color: var(--teal); background: var(--teal-soft); color: var(--teal); }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; }
+  th, td { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: top; font-size: 13px; }
+  th { color: var(--muted); font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .03em; }
+  td.src { color: var(--muted); font-style: italic; max-width: 380px; }
+  code, .mono { font-family: Consolas, monospace; font-size: 12.5px; }
+  .err { color: var(--red); font-weight: 600; } .ok { color: var(--green); font-weight: 600; } .warn { color: var(--amber); font-weight: 600; }
+  .kpis { display: flex; gap: 12px; flex-wrap: wrap; margin: 10px 0; }
+  .kpi { background: #f3efe5; border-radius: 10px; padding: 10px 16px; min-width: 120px; }
+  .kpi b { display: block; font-size: 22px; } .kpi span { color: var(--muted); font-size: 12px; }
+  .chips span { display: inline-block; background: var(--blue-soft); border-radius: 6px; padding: 1px 8px; margin: 2px; font-size: 12px; }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  textarea { width: 100%; height: 360px; font: 12px Consolas, monospace; border: 1px solid var(--line); border-radius: 8px; padding: 10px; }
+  .msg { padding: 8px 12px; border-radius: 8px; margin: 8px 0; }
+  .msg.error { background: var(--red-soft); color: var(--red); } .msg.info { background: var(--teal-soft); color: var(--teal); }
+  a { color: var(--teal); font-weight: 600; }
+  details summary { cursor: pointer; color: var(--teal); font-weight: 600; margin: 6px 0; }
+  pre { white-space: pre-wrap; background: #f3efe5; padding: 10px; border-radius: 8px; font-size: 12px; max-height: 300px; overflow: auto; }
+  .spin { display: inline-block; width: 14px; height: 14px; border: 2px solid #fff8; border-top-color: #fff; border-radius: 50%; animation: s 1s linear infinite; vertical-align: -2px; margin-right: 6px; }
+  @keyframes s { to { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>QA Studio · FDD → API tests</h1>
+    <div class="sub">Upload the FDD · AI drafts the rules · you approve · data, API tests and load test follow</div>
+  </div>
+</header>
+
+<main>
+  <div class="flow" id="flow"></div>
+  <div id="globalMsg"></div>
+
+  <section class="card" id="s1">
+    <h2><span class="num">1</span>Upload the FDD</h2>
+    <p class="hint">Functional design document from the product team, as a Word file.</p>
+    <div id="fddBox"></div>
+  </section>
+
+  <section class="card" id="s2">
+    <h2><span class="num">2</span>Extract testable rules with AI <span id="rulesPill"></span></h2>
+    <p class="hint">The LLM turns the FDD into a rules spec. Every rule quotes the FDD text it came from. Nothing runs until a person approves it.</p>
+    <div class="row">
+      <button id="btnExtract" onclick="doExtract()">Extract rules</button>
+      <label class="row" style="gap:4px"><input type="checkbox" id="fresh"> fresh LLM call (ignore cache)</label>
+    </div>
+    <div id="rulesBox"></div>
+  </section>
+
+  <section class="card" id="s3">
+    <h2><span class="num">3</span>Generate test data combinations</h2>
+    <p class="hint">No AI here. Reference codes, clients and go-live dates are read from the API; every combination gets its expected result from the approved rules.</p>
+    <div class="row"><button id="btnGen" onclick="doGenerate()">Generate</button></div>
+    <div id="genBox"></div>
+  </section>
+
+  <section class="card" id="s4">
+    <h2><span class="num">4</span>Run API tests</h2>
+    <p class="hint">pytest sends every case to the single and bulk endpoints and checks status, error code and warning.</p>
+    <div class="row"><button id="btnTests" onclick="doTests()">Run API tests</button></div>
+    <div id="testsBox"></div>
+  </section>
+
+  <section class="card" id="s5">
+    <h2><span class="num">5</span>Run load test (JMeter)</h2>
+    <p class="hint">Concurrent client systems send the generated bulk batches. SLA, batch size and error limit come from the FDD.</p>
+    <div class="row">
+      <label>Client systems (threads) <input type="number" id="threads" min="1" max="200" style="width:70px"></label>
+      <button id="btnLoad" onclick="doLoad()">Run load test</button>
+    </div>
+    <div id="loadBox"></div>
+  </section>
+
+  <footer class="bottom">
+    <span id="apiPill" class="pill down">Job API …</span>
+    <div class="grow"></div>
+    <button class="ghost" onclick="resetAll()" title="Clear the FDD, rules, generated data and reports">Reset</button>
+  </footer>
+</main>
+
+<script>
+let S = {};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+async function call(url, opts = {}) {
+  const r = await fetch(url, opts);
+  const body = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(body.detail || r.statusText);
+  return body;
+}
+function post(url, data) {
+  return call(url, {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify(data || {})});
+}
+async function busy(btn, label, fn) {
+  const b = $(btn), old = b.innerHTML;
+  b.disabled = true; b.innerHTML = `<span class="spin"></span>${label}`;
+  $("globalMsg").innerHTML = "";
+  try { await fn(); } catch (e) { $("globalMsg").innerHTML = `<div class="msg error">${esc(e.message)}</div>`; }
+  finally { b.disabled = false; b.innerHTML = old; await refresh(); }
+}
+
+async function refresh() { S = await call("/api/state"); render(); }
+
+function render() {
+  const api = S.job_api;
+  $("apiPill").className = "pill " + (api.up ? "up" : "down");
+  const docs = api.url.replace(/\/$/, "") + "/docs";      // Swagger UI of the Job API
+  $("apiPill").innerHTML = (api.up ? "● Job API up " : "● Job API down ") +
+    `<a href="${esc(docs)}" target="_blank" title="Swagger: try the Job API by hand">${esc(docs)}</a>`;
+
+  const st = S.rules?.meta?.status;
+  const steps = [["FDD", !!S.fdd], ["Rules drafted", !!S.rules], ["Approved", st === "approved"],
+                 ["Data", !!S.generate], ["API tests", !!S.tests], ["Load test", !!S.load]];
+  const now = steps.findIndex(s => !s[1]);
+  $("flow").innerHTML = steps.map((s, i) => `<span class="${s[1] ? "done" : i === now ? "now" : ""}">${s[1] ? "✓ " : ""}${s[0]}</span>`).join("");
+
+  $("s2").classList.toggle("locked", !S.fdd);
+  $("s3").classList.toggle("locked", st !== "approved");
+  $("s4").classList.toggle("locked", !S.generate);
+  $("s5").classList.toggle("locked", !S.generate);
+
+  renderFdd(); renderRules(); renderGen(); renderTests(); renderLoad();
+}
+
+function renderFdd() {
+  if (!S.fdd) {
+    $("fddBox").innerHTML = `<label class="drop" id="drop">Drop the FDD (.docx) here or click to choose
+      <input type="file" id="file" accept=".docx" hidden></label>`;
+    const d = $("drop");
+    $("file").onchange = e => upload(e.target.files[0]);
+    d.ondragover = e => { e.preventDefault(); d.classList.add("over"); };
+    d.ondragleave = () => d.classList.remove("over");
+    d.ondrop = e => { e.preventDefault(); d.classList.remove("over"); upload(e.dataTransfer.files[0]); };
+    return;
+  }
+  $("fddBox").innerHTML = `<div class="row"><span class="pill neutral">📄 ${esc(S.fdd.name)}</span>
+    <span class="hint" style="margin:0">${S.fdd.chars.toLocaleString()} characters read</span>
+    <div class="grow" style="flex:1"></div>
+    <button class="ghost" id="replaceFdd">Upload a different FDD</button>
+    <input type="file" id="file" accept=".docx" hidden></div>
+    <details><summary>Show the text the AI will read</summary><pre id="fddText">loading…</pre></details>`;
+  $("replaceFdd").onclick = () => $("file").click();
+  $("file").onchange = e => upload(e.target.files[0], true);
+  document.querySelector("#fddBox details").ontoggle = async e => {
+    if (e.target.open) $("fddText").textContent = (await call("/api/fdd/text")).text;
+  };
+}
+
+async function upload(f, replacing = false) {
+  if (!f) return;
+  // a new FDD starts a new run: the server clears the rules, generated data and reports
+  if (replacing && !confirm(`Upload ${f.name}? This clears the current rules, test data and reports.`)) {
+    $("file").value = "";
+    return;
+  }
+  $("fddBox").innerHTML = `<div class="msg info"><span class="spin" style="border-color:#0f766e55;border-top-color:#0f766e"></span>Reading ${esc(f.name)}…</div>`;
+  try {
+    await call("/api/fdd", {method: "POST", headers: {"x-filename": f.name}, body: await f.arrayBuffer()});
+  } catch (e) { $("globalMsg").innerHTML = `<div class="msg error">${esc(e.message)}</div>`; }
+  await refresh();
+}
+
+function cond(r) {
+  switch (r.type) {
+    case "format": return `matches <code>${esc(r.pattern)}</code>`;
+    case "exists_in_reference": return `in reference <b>${esc(r.reference)}</b>`;
+    case "requires_field": return `needs <code>${esc(r.requires)}</code>`;
+    case "must_match_mapping": return `= <b>${esc(r.reference)}</b>[<code>${esc(r.key_field)}</code>].<code>${esc(r.mapping_value)}</code>`;
+    case "required_when_active": return `required when switch active${r.only_if ? ` and <code>${esc(r.only_if)}</code>` : ""}`;
+  }
+}
+
+function renderRules() {
+  const R = S.rules;
+  $("rulesPill").innerHTML = R ? `<span class="pill ${R.meta.status}">${R.meta.status.toUpperCase()}</span>` : "";
+  if (!R) { $("rulesBox").innerHTML = ""; return; }
+  const sp = R.spec, m = R.meta, llm = m.llm || {};
+  const rows = sp.rules.slice().sort((a, b) => a.order - b.order).map(r => `<tr>
+    <td><b>${r.id}</b></td><td><code>${esc(r.field)}</code></td><td>${cond(r)}</td>
+    <td class="err">${r.status} ${esc(r.error)}</td>
+    <td>${r.warning_before_effective ? `<span class="warn">before go-live: 201 + ${esc(r.warning_before_effective)}</span>` : ""}</td>
+    <td class="src">“${esc(r.source)}”</td></tr>`).join("");
+  const e = sp.api_errors, b = sp.bulk, p = sp.performance;
+  $("rulesBox").innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><b>${sp.rules.length}</b><span>rules</span></div>
+      <div class="kpi"><b>${esc(llm.model || "-")}</b><span>${llm.cached ? "from cache (no cost)" : "live call"}</span></div>
+      <div class="kpi"><b>${((llm.tokens_in || 0) + (llm.tokens_out || 0)).toLocaleString()}</b><span>tokens</span></div>
+      <div class="kpi"><b>$${llm.cached ? "0.000" : (llm.cost_usd || 0).toFixed(3)}</b><span>${llm.cached ? `first call $${(llm.cost_usd || 0).toFixed(3)}, ${llm.seconds} s` : `${llm.seconds ?? "-"} s · ${llm.attempts ?? 1} attempt(s)`}</span></div>
+    </div>
+    <p><b>${esc(sp.fdd_id)}</b> ${esc(sp.title)} · new fields ${sp.new_fields.map(f => `<code>${esc(f)}</code>`).join(", ")}
+       · switch <code>${esc(sp.feature_switch)}</code></p>
+    <table><tr><th>ID</th><th>Field</th><th>Rule</th><th>If broken</th><th>Warning</th><th>FDD text</th></tr>${rows}</table>
+    <div class="grid2">
+      <table><tr><th colspan="2">Interface</th></tr>
+        <tr><td>Single</td><td><code>POST ${esc(sp.single_endpoint)}</code></td></tr>
+        <tr><td>Bulk</td><td><code>POST ${esc(sp.bulk_endpoint)}</code> · max ${b.max_batch} · <code>${esc(b.skip_param)}</code></td></tr>
+        <tr><td>Reference</td><td>${sp.references.map(r => `<code>${esc(r.endpoint)}</code>`).join(" ")}</td></tr>
+        <tr><td>Errors</td><td>${Object.entries(e).map(([k, v]) => `${v.status} <code>${esc(v.error)}</code>`).join(" · ")}</td></tr>
+        <tr><td>Bulk status</td><td>all ok ${b.status_all_ok} · mixed ${b.status_mixed} · all duplicates ${b.status_all_duplicates} · all rejected ${b.status_all_rejected}</td></tr>
+      </table>
+      <table><tr><th colspan="2">Performance (load test settings)</th></tr>
+        <tr><td>Batch size</td><td>${p.batch_size} records</td></tr>
+        <tr><td>Concurrent clients</td><td>${p.threads}</td></tr>
+        <tr><td>SLA</td><td>${p.max_ms} ms per batch</td></tr>
+        <tr><td>Error limit</td><td>${p.max_error_pct}%</td></tr>
+      </table>
+    </div>
+    <div class="row" style="margin-top:8px">
+      ${m.status === "approved"
+        ? `<span class="ok">✓ Approved by ${esc(m.approved_by)} at ${esc(m.approved_at)}</span>`
+        : `<button onclick="doApprove()">Approve rules</button>`}
+      <button class="ghost" onclick="toggleEdit()">Edit JSON</button>
+    </div>
+    <div id="editBox" hidden>
+      <textarea id="specJson"></textarea>
+      <div class="row"><button onclick="saveEdit()">Save edits (back to draft)</button></div>
+    </div>`;
+  $("specJson").value = JSON.stringify(sp, null, 2);
+}
+
+function toggleEdit() { $("editBox").hidden = !$("editBox").hidden; }
+async function saveEdit() {
+  try { await post("/api/rules", JSON.parse($("specJson").value)); await refresh(); }
+  catch (e) { $("globalMsg").innerHTML = `<div class="msg error">${esc(e.message)}</div>`; }
+}
+const doExtract = () => busy("btnExtract", "AI is reading the FDD…", () => post("/api/extract", {fresh: $("fresh").checked}));
+const doApprove = async () => { await post("/api/approve", {reviewer: "QA lead"}); await refresh(); };
+
+function renderGen() {
+  const G = S.generate;
+  if (!G) { $("genBox").innerHTML = ""; return; }
+  const out = Object.entries(G.by_outcome).map(([k, n]) => {
+    const [code, ...rest] = k.split(" "); const cls = code === "201" ? (rest[0] === "ok" ? "ok" : "warn") : "err";
+    return `<tr><td class="${cls}">${code}</td><td>${esc(rest.join(" "))}</td><td>${n}</td></tr>`; }).join("");
+  const dims = Object.entries(G.dimensions).map(([f, v]) => `<div><code>${esc(f)}</code> <span class="chips">${v.map(x => `<span>${esc(x)}</span>`).join("")}</span></div>`).join("");
+  const sample = G.sample.map(c => `<tr><td>${esc(c.client)}</td><td class="mono">${esc(JSON.stringify(c.payload))}</td>
+    <td class="${c.expected.status === 201 ? (c.expected.warning ? "warn" : "ok") : "err"}">${c.expected.status} ${esc(c.expected.error || c.expected.warning)}</td>
+    <td>${esc(c.expected.rule)}</td></tr>`).join("");
+  $("genBox").innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><b>${G.cases}</b><span>test cases</span></div>
+      <div class="kpi"><b>${G.clients.length}</b><span>clients: ${G.clients.join(", ")}</span></div>
+      <div class="kpi"><b>${G.dates.length}</b><span>dates: ${G.dates.join(", ")}</span></div>
+    </div>
+    <div class="grid2">
+      <div><b>Combination dimensions</b>${dims}</div>
+      <table><tr><th>Expected</th><th>Error / warning</th><th>Cases</th></tr>${out}</table>
+    </div>
+    <details><summary>One example per expected result</summary>
+      <table><tr><th>Client</th><th>Payload</th><th>Expected</th><th>Rule</th></tr>${sample}</table></details>
+    <p><a href="/files/generated/cases.csv" target="_blank">cases.csv</a></p>`;
+}
+const doGenerate = () => busy("btnGen", "Generating…", () => post("/api/generate", {batches: 200}));
+
+function renderTests() {
+  const T = S.tests;
+  if (!T) { $("testsBox").innerHTML = ""; return; }
+  $("testsBox").innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><b>${T.total}</b><span>tests</span></div>
+      <div class="kpi"><b class="ok">${T.passed}</b><span>passed</span></div>
+      <div class="kpi"><b class="${T.failed ? "err" : ""}">${T.failed}</b><span>failed</span></div>
+    </div>
+    <p><a href="/files/reports/api_test_report.html" target="_blank">Open the test report</a></p>`;
+}
+const doTests = () => busy("btnTests", "Running tests…", async () => {
+  const r = await post("/api/run-tests");
+  if (r.failures?.length) $("globalMsg").innerHTML = `<div class="msg error">${r.failures.length} test(s) failed:<br>${r.failures.slice(0, 8).map(f => esc(f.test) + " expected " + esc(f.expected) + " got " + esc(f.actual)).join("<br>")}</div>`;
+});
+
+function renderLoad() {
+  const L = S.load;
+  if (!$("threads").value && S.rules) $("threads").value = S.rules.spec.performance.threads;
+  if (!L) { $("loadBox").innerHTML = ""; return; }
+  if (!L.total) { $("loadBox").innerHTML = `<div class="msg error">Load test did not run.</div><pre>${esc(L.maven_tail)}</pre>`; return; }
+  const rows = (L.labels || []).map(l => `<tr><td>${esc(l.label)}</td><td>${l.samples}</td>
+    <td class="${l.failed ? "err" : "ok"}">${l.failed}</td><td>${l.codes.join(", ")}</td>
+    <td>${l.avg_ms}</td><td>${l.p95_ms}</td><td class="${l.max_ms > L.sla_ms ? "err" : ""}">${l.max_ms}</td></tr>`).join("");
+  $("loadBox").innerHTML = `
+    <div class="kpis">
+      <div class="kpi"><b class="${L.passed ? "ok" : "err"}">${L.passed ? "PASS" : "FAIL"}</b><span>error limit ${L.max_error_pct}% · SLA ${L.sla_ms} ms</span></div>
+      <div class="kpi"><b>${L.total}</b><span>requests · ${L.threads} client systems</span></div>
+      <div class="kpi"><b>${L.error_pct}%</b><span>errors</span></div>
+      <div class="kpi"><b>${L.throughput}/s</b><span>${(L.throughput * L.batch_size).toFixed(0)} records/s · ${L.seconds} s</span></div>
+    </div>
+    ${S.generate ? `<p class="hint">What JMeter sends: the same test cases packed into files of ${G_size()} jobs.
+      ${Object.entries(S.generate.batches).map(([k, n]) => `${esc(k)}: ${n}`).join(" · ")} ·
+      <a href="/files/generated/jmeter/batches.csv" target="_blank">batches.csv</a></p>` : ""}
+    <table><tr><th>Request</th><th>Samples</th><th>Failed</th><th>Status codes</th><th>Avg ms</th><th>p95 ms</th><th>Max ms</th></tr>${rows}</table>
+    ${L.failures?.length ? `<details open><summary>Failed requests</summary><pre>${esc(L.failures.map(f => f.label + " " + f.code + " " + f.message).join("\n"))}</pre></details>` : ""}
+    <p><a href="${L.dashboard}" target="_blank">Open the JMeter dashboard</a></p>`;
+}
+const G_size = () => S.generate?.batch_size ?? "";
+const doLoad = () => busy("btnLoad", "JMeter running…", () => post("/api/run-load", {threads: +$("threads").value || null}));
+
+async function resetAll() {
+  if (!confirm("Clear the FDD, rules, generated data and reports?")) return;
+  await post("/api/reset"); $("threads").value = ""; await refresh();
+}
+refresh();
+</script>
+</body>
+</html>

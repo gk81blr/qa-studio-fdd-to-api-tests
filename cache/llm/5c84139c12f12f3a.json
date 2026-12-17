@@ -1,0 +1,240 @@
+{
+ "spec": {
+  "fdd_id": "FDD-PAY-2026-014",
+  "title": "Tipped Occupation Codes on Job Data",
+  "single_endpoint": "/api/clients/{client_id}/jobs",
+  "bulk_endpoint": "/api/clients/{client_id}/jobs/bulk",
+  "bulk_body_key": "jobs",
+  "clients_endpoint": "/api/clients",
+  "features_endpoint": "/api/clients/{client_id}/features",
+  "feature_switch": "TIPS_REPORTING",
+  "id_field": "emplid",
+  "date_field": "effective_date",
+  "base_payload": {
+   "emplid": "KU100231",
+   "effective_date": "2026-02-01",
+   "job_code": "SRV01"
+  },
+  "new_fields": [
+   "soc_code",
+   "ttoc_code"
+  ],
+  "references": [
+   {
+    "name": "soc",
+    "endpoint": "/api/reference/soc",
+    "key": "soc_code"
+   },
+   {
+    "name": "ttoc",
+    "endpoint": "/api/reference/ttoc",
+    "key": "ttoc_code"
+   },
+   {
+    "name": "clients",
+    "endpoint": "/api/clients",
+    "key": "client_id"
+   }
+  ],
+  "rules": [
+   {
+    "id": "R01",
+    "order": 1,
+    "type": "format",
+    "field": "soc_code",
+    "pattern": "^\\d{2}-\\d{4}$",
+    "reference": null,
+    "requires": null,
+    "key_field": null,
+    "mapping_value": null,
+    "flag_field": null,
+    "only_if_flag": null,
+    "status": 422,
+    "error": "invalid_soc_format",
+    "warning_before_effective": null,
+    "source": "If a SOC code is sent it must have the right shape, two digits, a hyphen and four digits; otherwise reject the job with HTTP 422 and error invalid_soc_format."
+   },
+   {
+    "id": "R02",
+    "order": 2,
+    "type": "exists_in_reference",
+    "field": "soc_code",
+    "pattern": null,
+    "reference": "soc",
+    "requires": null,
+    "key_field": null,
+    "mapping_value": null,
+    "flag_field": null,
+    "only_if_flag": null,
+    "status": 422,
+    "error": "unknown_soc",
+    "warning_before_effective": null,
+    "source": "A correctly shaped SOC code that is not in the SOC reference list is rejected with 422 unknown_soc."
+   },
+   {
+    "id": "R03",
+    "order": 3,
+    "type": "exists_in_reference",
+    "field": "ttoc_code",
+    "pattern": null,
+    "reference": "ttoc",
+    "requires": null,
+    "key_field": null,
+    "mapping_value": null,
+    "flag_field": null,
+    "only_if_flag": null,
+    "status": 422,
+    "error": "invalid_ttoc",
+    "warning_before_effective": null,
+    "source": "A TTOC that is not in the TTOC reference list is rejected with 422 invalid_ttoc."
+   },
+   {
+    "id": "R04",
+    "order": 4,
+    "type": "requires_field",
+    "field": "ttoc_code",
+    "pattern": null,
+    "reference": null,
+    "requires": "soc_code",
+    "key_field": null,
+    "mapping_value": null,
+    "flag_field": null,
+    "only_if_flag": null,
+    "status": 422,
+    "error": "soc_required_for_ttoc",
+    "warning_before_effective": null,
+    "source": "A TTOC on its own means nothing: if ttoc_code is sent without soc_code, reject with 422 soc_required_for_ttoc."
+   },
+   {
+    "id": "R05",
+    "order": 5,
+    "type": "must_match_mapping",
+    "field": "ttoc_code",
+    "pattern": null,
+    "reference": "soc",
+    "requires": null,
+    "key_field": "soc_code",
+    "mapping_value": "ttoc_code",
+    "flag_field": null,
+    "only_if_flag": null,
+    "status": 422,
+    "error": "soc_ttoc_mismatch",
+    "warning_before_effective": null,
+    "source": "When both are sent, the TTOC must be the one the SOC reference data gives for that SOC."
+   },
+   {
+    "id": "R06",
+    "order": 6,
+    "type": "required_when_active",
+    "field": "soc_code",
+    "pattern": null,
+    "reference": "clients",
+    "requires": null,
+    "key_field": null,
+    "mapping_value": null,
+    "flag_field": "TIPS_REPORTING",
+    "only_if_flag": "enabled",
+    "status": 422,
+    "error": "soc_required",
+    "warning_before_effective": null,
+    "source": "For an active job: a missing SOC code is rejected with 422 soc_required."
+   },
+   {
+    "id": "R07",
+    "order": 7,
+    "type": "required_when_active",
+    "field": "ttoc_code",
+    "pattern": null,
+    "reference": "clients",
+    "requires": null,
+    "key_field": null,
+    "mapping_value": null,
+    "flag_field": "TIPS_REPORTING",
+    "only_if_flag": "enabled",
+    "status": 422,
+    "error": "ttoc_required",
+    "warning_before_effective": null,
+    "source": "For an active job: a tipped SOC without a TTOC is rejected with 422 ttoc_required."
+   },
+   {
+    "id": "R08",
+    "order": 8,
+    "type": "required_when_active",
+    "field": "soc_code",
+    "pattern": null,
+    "reference": "clients",
+    "requires": null,
+    "key_field": null,
+    "mapping_value": null,
+    "flag_field": "TIPS_REPORTING",
+    "only_if_flag": "enabled",
+    "status": 422,
+    "error": "soc_required",
+    "warning_before_effective": "soc_missing_before_effective_date",
+    "source": "Where the switch is enabled but the job is dated before the go-live date, the same gaps must not block the client."
+   },
+   {
+    "id": "R09",
+    "order": 9,
+    "type": "required_when_active",
+    "field": "ttoc_code",
+    "pattern": null,
+    "reference": "clients",
+    "requires": null,
+    "key_field": null,
+    "mapping_value": null,
+    "flag_field": "TIPS_REPORTING",
+    "only_if_flag": "enabled",
+    "status": 422,
+    "error": "ttoc_required",
+    "warning_before_effective": "ttoc_missing_before_effective_date",
+    "source": "Where the switch is enabled but the job is dated before the go-live date, the same gaps must not block the client."
+   }
+  ],
+  "api_errors": {
+   "unknown_client": {
+    "status": 404,
+    "error": "unknown_client"
+   },
+   "request_validation": {
+    "status": 422,
+    "error": "request_validation"
+   },
+   "duplicate": {
+    "status": 409,
+    "error": "duplicate_job"
+   },
+   "batch_too_large": {
+    "status": 413,
+    "error": "batch_too_large"
+   },
+   "empty_batch": {
+    "status": 422,
+    "error": "empty_batch"
+   }
+  },
+  "bulk": {
+   "max_batch": 500,
+   "skip_param": "skip_existing",
+   "status_all_ok": 201,
+   "status_mixed": 207,
+   "status_all_duplicates": 409,
+   "status_all_rejected": 422
+  },
+  "performance": {
+   "batch_size": 50,
+   "threads": 10,
+   "max_ms": 2000,
+   "max_error_pct": 1.0
+  }
+ },
+ "info": {
+  "model": "gpt-4o-mini",
+  "cached": false,
+  "attempts": 2,
+  "tokens_in": 8785,
+  "tokens_out": 1819,
+  "cost_usd": 0.00241,
+  "seconds": 23.4
+ }
+}

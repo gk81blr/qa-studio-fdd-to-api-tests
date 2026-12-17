@@ -1,0 +1,89 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  JMeter bulk load test. The studio passes the FDD performance numbers as -Dperf.* properties.
+  Maven is only used to download/run JMeter and build its HTML dashboard.
+    .\mvnw verify                          run jmeter/ttoc_bulk_load.jmx, report in target/jmeter/reports
+    .\mvnw verify -Dperf.threads=25        more concurrent client systems
+  Needs: the Job API running (scripts/start-api.ps1) and the batches generated (python -m testgen.generate).
+-->
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>demo.payroll</groupId>
+  <artifactId>tipped-occupation-load-test</artifactId>
+  <version>1.0.0</version>
+  <packaging>pom</packaging>
+
+  <properties>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    <jmeter.plugin.version>3.8.0</jmeter.plugin.version>
+    <perf.host>127.0.0.1</perf.host>
+    <perf.port>8040</perf.port>
+    <perf.threads>10</perf.threads>
+    <perf.rampup>5</perf.rampup>
+    <perf.batch_size>50</perf.batch_size>
+    <perf.max_ms>2000</perf.max_ms>
+    <perf.max_error_pct>1</perf.max_error_pct>
+    <perf.batches>${project.basedir}/generated/jmeter/batches.csv</perf.batches>
+  </properties>
+
+  <build>
+    <plugins>
+      <!-- JMeter will not write its HTML report into a folder that is not empty: delete the last one first -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-clean-plugin</artifactId>
+        <executions>
+          <execution>
+            <id>clean-old-jmeter-report</id>
+            <phase>initialize</phase>
+            <goals><goal>clean</goal></goals>
+            <configuration>
+              <excludeDefaultDirectories>true</excludeDefaultDirectories>
+              <filesets>
+                <fileset><directory>${project.build.directory}/jmeter/reports</directory></fileset>
+                <fileset><directory>${project.build.directory}/jmeter/results</directory></fileset>
+              </filesets>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
+      <plugin>
+        <groupId>com.lazerycode.jmeter</groupId>
+        <artifactId>jmeter-maven-plugin</artifactId>
+        <version>${jmeter.plugin.version}</version>
+        <executions>
+          <execution>
+            <id>configuration</id>
+            <goals><goal>configure</goal></goals>
+          </execution>
+          <execution>
+            <id>jmeter-tests</id>
+            <goals><goal>jmeter</goal></goals>
+          </execution>
+          <execution>
+            <id>jmeter-check-results</id>
+            <goals><goal>results</goal></goals>
+          </execution>
+        </executions>
+        <configuration>
+          <testFilesDirectory>${project.basedir}/jmeter</testFilesDirectory>
+          <generateReports>true</generateReports>
+          <propertiesUser>
+            <host>${perf.host}</host>
+            <port>${perf.port}</port>
+            <threads>${perf.threads}</threads>
+            <rampup>${perf.rampup}</rampup>
+            <batches>${perf.batches}</batches>
+            <batch_size>${perf.batch_size}</batch_size>
+            <max_ms>${perf.max_ms}</max_ms>
+            <jmeter.reportgenerator.overall_granularity>1000</jmeter.reportgenerator.overall_granularity>
+          </propertiesUser>
+          <!-- build FAILS if more than 1% of requests fail (wrong status code or slower than 2 s) -->
+          <errorRateThresholdInPercent>${perf.max_error_pct}</errorRateThresholdInPercent>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>
